@@ -1,0 +1,152 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+
+{% block title %}NationCraft{% endblock %}
+
+{% block body %}
+<div class="landing" id="app">
+    <div class="landing-particles" id="particles"></div>
+    <div class="landing-world-map"></div>
+    <svg class="landing-lines" viewBox="0 0 1440 800" preserveAspectRatio="none">
+        <path d="M200,400 Q720,100 1240,400" stroke="rgba(212,168,67,0.15)" fill="none" stroke-width="1"/>
+        <path d="M100,500 Q720,200 1340,500" stroke="rgba(212,168,67,0.1)" fill="none" stroke-width="1"/>
+        <path d="M300,350 Q720,50 1140,350" stroke="rgba(212,168,67,0.12)" fill="none" stroke-width="1"/>
+    </svg>
+
+    <nav class="landing-nav">
+        <div class="landing-nav-brand">
+            <svg viewBox="0 0 40 40" width="40" height="40">
+                <circle cx="20" cy="20" r="18" fill="none" stroke="#d4a843" stroke-width="1.5"/>
+                <path d="M20 5 L23 15 L33 15 L25 22 L28 32 L20 25 L12 32 L15 22 L7 15 L17 15 Z" fill="#d4a843" opacity="0.9"/>
+            </svg>
+            <span class="brand-name">EMPIRE <small>OF</small> NATIONS</span>
+        </div>
+        <div class="landing-nav-links">
+            <a href="#features" data-i18n="landing.nav_features">COMMAND EVERY ASPECT OF YOUR NATION</a>
+            <a href="#eras" data-i18n="landing.nav_eras">CHOOSE YOUR ERA</a>
+            <a href="#faq" data-i18n="landing.nav_faq">FREQUENTLY ASKED QUESTIONS</a>
+            <button class="lang-toggle-btn" onclick="i18n.toggle(); location.reload();">FA</button>
+        </div>
+    </nav>
+
+    <section class="landing-hero">
+        <div class="hero-content">
+            <h1 class="hero-title">
+                <span class="gold-text" id="hero-line1">RULE NATIONS.</span>
+                <br>
+                <span class="gold-text" id="hero-line2">REWRITE HISTORY.</span>
+            </h1>
+            <p class="hero-subtitle" data-i18n="landing.subtitle">The ultimate geopolitical MMO strategy platform</p>
+            <div class="hero-buttons">
+                <a href="/register/" class="btn-gold" data-i18n="landing.sign_up">SIGN UP</a>
+                <a href="/login/" class="btn-outline-gold" data-i18n="landing.log_in">LOG IN</a>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <span data-i18n="landing.scroll_down">Scroll Down</span>
+            <div class="scroll-arrow">↓</div>
+        </div>
+    </section>
+
+    <section class="landing-features" id="features">
+        <h2 class="section-title" data-i18n="landing.features_title">Command Your Empire</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">🏛</div>
+                <h3 data-i18n="landing.f1_title">Nation Building</h3>
+                <p data-i18n="landing.f1_desc">Build factories, power plants, refineries, and military bases to strengthen your economy and military.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">⚔</div>
+                <h3 data-i18n="landing.f2_title">Military Strategy</h3>
+                <p data-i18n="landing.f2_desc">Recruit infantry, armor, artillery, fighters, and naval forces. Deploy and attack strategically.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🤝</div>
+                <h3 data-i18n="landing.f3_title">Diplomacy & Alliances</h3>
+                <p data-i18n="landing.f3_desc">Form alliances, negotiate treaties, and build diplomatic relationships with other nations.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🔬</div>
+                <h3 data-i18n="landing.f4_title">Research & Technology</h3>
+                <p data-i18n="landing.f4_desc">Invest in military, economy, energy, medicine, communications, and industry research.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📈</div>
+                <h3 data-i18n="landing.f5_title">Global Market</h3>
+                <p data-i18n="landing.f5_desc">Trade resources on the global market. Buy and sell oil, steel, and energy.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🌍</div>
+                <h3 data-i18n="landing.f6_title">Multiple Victory Paths</h3>
+                <p data-i18n="landing.f6_desc">Win through military supremacy, economic dominance, political alliances, or technological leadership.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="landing-eras" id="eras">
+        <h2 class="section-title" data-i18n="landing.eras_title">Choose Your Era</h2>
+        <div class="eras-grid">
+            <div class="era-card" style="border-color: #4ecdc4;">
+                <div class="era-year" style="color: #4ecdc4;">2000+</div>
+                <h3>Modern Era</h3>
+            </div>
+            <div class="era-card" style="border-color: #ff6b6b;">
+                <div class="era-year" style="color: #ff6b6b;">1939-1945</div>
+                <h3>World War II</h3>
+            </div>
+            <div class="era-card" style="border-color: #45b7d1;">
+                <div class="era-year" style="color: #45b7d1;">1914-1918</div>
+                <h3>World War I</h3>
+            </div>
+            <div class="era-card" style="border-color: #dda0dd;">
+                <div class="era-year" style="color: #dda0dd;">1095-1291</div>
+                <h3>Crusades</h3>
+            </div>
+        </div>
+    </section>
+
+    <section class="landing-faq" id="faq">
+        <h2 class="section-title" data-i18n="landing.faq_title">Frequently Asked Questions</h2>
+        <div class="faq-list">
+            <details class="faq-item">
+                <summary data-i18n="landing.faq1_q">How do I start playing?</summary>
+                <p data-i18n="landing.faq1_a">Create an account, choose a world, create your country, and start building your empire!</p>
+            </details>
+            <details class="faq-item">
+                <summary data-i18n="landing.faq2_q">Can I play with friends?</summary>
+                <p data-i18n="landing.faq2_a">Yes! Form alliances with other players, share resources, and coordinate military strategies.</p>
+            </details>
+            <details class="faq-item">
+                <summary data-i18n="landing.faq3_q">What are the victory conditions?</summary>
+                <p data-i18n="landing.faq3_a">You can win through military supremacy, economic dominance, the largest alliance, technological leadership, or global influence.</p>
+            </details>
+        </div>
+    </section>
+
+    <footer class="landing-footer">
+        <div class="footer-brand">EMPIRE OF NATIONS</div>
+        <p data-i18n="landing.footer">EMPIRE OF NATIONS - The Ultimate Geopolitical Strategy Game</p>
+    </footer>
+</div>
+
+<script>
+// Generate particles
+const particlesEl = document.getElementById('particles');
+for (let i = 0; i < 30; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'particle-dot';
+    dot.style.left = Math.random() * 100 + '%';
+    dot.style.top = Math.random() * 100 + '%';
+    dot.style.animationDelay = Math.random() * 5 + 's';
+    dot.style.animationDuration = (3 + Math.random() * 4) + 's';
+    particlesEl.appendChild(dot);
+}
+
+// Update hero text based on language
+if (i18n.lang === 'fa') {
+    document.getElementById('hero-line1').textContent = 'فرمانروایی ملت\u200cها.';
+    document.getElementById('hero-line2').textContent = 'بازنویسی تاریخ.';
+}
+</script>
+{% endblock %}

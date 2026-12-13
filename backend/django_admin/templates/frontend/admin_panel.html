@@ -1,0 +1,119 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+
+{% block title %}Admin Panel - NationCraft{% endblock %}
+
+{% block body %}
+<div id="app">
+    <nav class="app-navbar">
+        <div class="nav-brand">
+            <a href="/dashboard/">
+                <svg viewBox="0 0 40 40" width="32" height="32">
+                    <circle cx="20" cy="20" r="18" fill="none" stroke="#d4a843" stroke-width="1.5"/>
+                    <path d="M20 5 L23 15 L33 15 L25 22 L28 32 L20 25 L12 32 L15 22 L7 15 L17 15 Z" fill="#d4a843" opacity="0.9"/>
+                </svg>
+                <span class="brand-text">EON</span>
+            </a>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard/" data-i18n="nav.dashboard">Dashboard</a>
+            <a href="/worlds/" data-i18n="nav.worlds">Worlds</a>
+            <a href="/countries/" data-i18n="nav.countries">Countries</a>
+            <a href="/admin-panel/" class="active" data-i18n="nav.admin">Admin</a>
+        </div>
+        <div class="nav-actions">
+            <button class="lang-toggle-btn" onclick="i18n.toggle(); location.reload();">FA</button>
+            <div class="user-menu">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <span class="user-name" id="userName">User</span>
+                <button onclick="localStorage.removeItem('eon-token'); window.location.href='/';" class="btn btn-sm btn-outline" data-i18n="nav.logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <div id="accessDenied" class="access-denied" style="display:none;">
+            <h2>Access Denied</h2>
+            <p>You need superuser privileges to access this panel.</p>
+        </div>
+
+        <div id="adminContent" class="admin-panel" style="display:none;">
+            <div class="admin-sidebar">
+                <h2 data-i18n="admin.title">Admin Panel</h2>
+                <nav>
+                    <button class="active" onclick="showAdminTab('dashboard')" data-i18n="admin.dashboard">Dashboard</button>
+                    <button onclick="showAdminTab('worlds')" data-i18n="admin.worlds">Worlds</button>
+                    <button onclick="showAdminTab('countries')" data-i18n="admin.countries">Countries</button>
+                </nav>
+            </div>
+            <div class="admin-content" id="adminTabContent"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentUser = null, worlds = [], countries = [];
+
+async function init() {
+    const token = localStorage.getItem('eon-token');
+    if (!token) { window.location.href = '/login/'; return; }
+    try {
+        currentUser = await api.getMe();
+        document.getElementById('userAvatar').textContent = (currentUser.display_name || currentUser.username || 'U')[0].toUpperCase();
+        document.getElementById('userName').textContent = currentUser.display_name || currentUser.username;
+    } catch { localStorage.removeItem('eon-token'); window.location.href = '/login/'; return; }
+
+    if (!currentUser.is_superuser) {
+        document.getElementById('accessDenied').style.display = '';
+        return;
+    }
+    document.getElementById('adminContent').style.display = '';
+    loadData();
+}
+
+async function loadData() {
+    [worlds, countries] = await Promise.all([api.getWorlds(), api.getCountries()]);
+    showAdminTab('dashboard');
+}
+
+function showAdminTab(tab) {
+    document.querySelectorAll('.admin-sidebar nav button').forEach((b, i) => {
+        b.classList.toggle('active', ['dashboard','worlds','countries'][i] === tab);
+    });
+    const el = document.getElementById('adminTabContent');
+    if (tab === 'dashboard') {
+        el.innerHTML = `<div class="admin-stats">
+            <div class="stat-card"><span class="stat-number">${worlds.length}</span><span class="stat-text">Worlds</span></div>
+            <div class="stat-card"><span class="stat-number">${countries.length}</span><span class="stat-text">Countries</span></div>
+        </div>
+        <button class="btn btn-primary" onclick="advanceAll()">Advance All Worlds</button>`;
+    } else if (tab === 'worlds') {
+        el.innerHTML = `<div class="admin-table"><table>
+            <thead><tr><th>ID</th><th>Name</th><th>Era</th><th>Turn</th><th>Actions</th></tr></thead>
+            <tbody>${worlds.map(w => `<tr><td>${w.id}</td><td>${w.name}</td><td>${w.era}</td><td>${w.turn}</td>
+                <td><button class="btn btn-primary btn-sm" onclick="advanceOne(${w.id})">Advance</button></td></tr>`).join('')}</tbody>
+        </table></div>`;
+    } else if (tab === 'countries') {
+        el.innerHTML = `<div class="admin-table"><table>
+            <thead><tr><th>ID</th><th>Name</th><th>Gov</th><th>Treasury</th><th>Military</th><th>Approval</th></tr></thead>
+            <tbody>${countries.map(c => `<tr><td>${c.id}</td><td>${c.name}</td><td>${c.government_type}</td>
+                <td>$${Math.round(c.treasury)}</td><td>${c.military_power}</td><td>${Math.round(c.public_approval)}%</td></tr>`).join('')}</tbody>
+        </table></div>`;
+    }
+}
+
+async function advanceOne(id) {
+    try { await api.advanceWorld(id); loadData(); } catch(e) { alert(e.message); }
+}
+
+async function advanceAll() {
+    if (!confirm('Advance all worlds?')) return;
+    for (const w of worlds) {
+        try { await api.advanceWorld(w.id); } catch(e) {}
+    }
+    loadData();
+}
+
+init();
+</script>
+{% endblock %}

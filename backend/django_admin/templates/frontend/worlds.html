@@ -1,0 +1,115 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+
+{% block title %}Worlds - NationCraft{% endblock %}
+
+{% block body %}
+<div id="app">
+    <nav class="app-navbar">
+        <div class="nav-brand">
+            <a href="/dashboard/">
+                <svg viewBox="0 0 40 40" width="32" height="32">
+                    <circle cx="20" cy="20" r="18" fill="none" stroke="#d4a843" stroke-width="1.5"/>
+                    <path d="M20 5 L23 15 L33 15 L25 22 L28 32 L20 25 L12 32 L15 22 L7 15 L17 15 Z" fill="#d4a843" opacity="0.9"/>
+                </svg>
+                <span class="brand-text">EON</span>
+            </a>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard/" data-i18n="nav.dashboard">Dashboard</a>
+            <a href="/worlds/" class="active" data-i18n="nav.worlds">Worlds</a>
+            <a href="/countries/" data-i18n="nav.countries">Countries</a>
+            <a href="/admin-panel/" id="adminLink" style="display:none;" data-i18n="nav.admin">Admin</a>
+        </div>
+        <div class="nav-actions">
+            <button class="lang-toggle-btn" onclick="i18n.toggle(); location.reload();">FA</button>
+            <div class="user-menu">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <span class="user-name" id="userName">User</span>
+                <button onclick="localStorage.removeItem('eon-token'); window.location.href='/';" class="btn btn-sm btn-outline" data-i18n="nav.logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <div class="page">
+            <div class="page-header">
+                <h1 data-i18n="world.title">Worlds</h1>
+            </div>
+
+            <div id="createForm" class="create-form" style="display: none;">
+                <h3 style="color: var(--gold); margin-bottom: 1rem;" data-i18n="world.create">Create World</h3>
+                <form id="worldForm" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+                    <div class="form-group" style="flex: 1; min-width: 200px;">
+                        <label data-i18n="world.name">World Name</label>
+                        <input type="text" id="worldName" required>
+                    </div>
+                    <div class="form-group" style="min-width: 150px;">
+                        <label data-i18n="world.era">Era</label>
+                        <select id="worldEra">
+                            <option value="modern">Modern</option>
+                            <option value="ww2">World War II</option>
+                            <option value="ww1">World War I</option>
+                            <option value="crusades">Crusades</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary" data-i18n="common.create">Create</button>
+                </form>
+            </div>
+
+            <div id="worldsList" class="card-grid"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentUser = null;
+
+async function init() {
+    const token = localStorage.getItem('eon-token');
+    if (!token) { window.location.href = '/login/'; return; }
+    try {
+        currentUser = await api.getMe();
+        document.getElementById('userAvatar').textContent = (currentUser.display_name || currentUser.username || 'U')[0].toUpperCase();
+        document.getElementById('userName').textContent = currentUser.display_name || currentUser.username;
+        if (currentUser.is_superuser) {
+            document.getElementById('adminLink').style.display = '';
+            document.getElementById('createForm').style.display = '';
+        }
+    } catch { localStorage.removeItem('eon-token'); window.location.href = '/login/'; return; }
+    loadWorlds();
+}
+
+async function loadWorlds() {
+    const worlds = await api.getWorlds();
+    const el = document.getElementById('worldsList');
+    if (!worlds.length) { el.innerHTML = '<p class="empty">No worlds available.</p>'; return; }
+    el.innerHTML = worlds.map(w => `
+        <a href="/worlds/${w.id}/" class="world-card">
+            <div class="card-header">
+                <h3>${w.name}</h3>
+                <span class="badge">${w.era}</span>
+            </div>
+            <div class="resource-row">
+                <span>Turn ${w.turn}</span>
+                <span>Speed ${w.speed}</span>
+            </div>
+        </a>
+    `).join('');
+}
+
+document.getElementById('worldForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+        await api.createWorld({
+            name: document.getElementById('worldName').value,
+            era: document.getElementById('worldEra').value,
+        });
+        document.getElementById('worldName').value = '';
+        loadWorlds();
+    } catch (err) { alert(err.message); }
+});
+
+init();
+</script>
+{% endblock %}

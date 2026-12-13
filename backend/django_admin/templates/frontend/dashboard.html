@@ -1,0 +1,127 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+
+{% block title %}Dashboard - NationCraft{% endblock %}
+
+{% block body %}
+<div id="app">
+    <nav class="app-navbar">
+        <div class="nav-brand">
+            <a href="/dashboard/">
+                <svg viewBox="0 0 40 40" width="32" height="32">
+                    <circle cx="20" cy="20" r="18" fill="none" stroke="#d4a843" stroke-width="1.5"/>
+                    <path d="M20 5 L23 15 L33 15 L25 22 L28 32 L20 25 L12 32 L15 22 L7 15 L17 15 Z" fill="#d4a843" opacity="0.9"/>
+                </svg>
+                <span class="brand-text">EON</span>
+            </a>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard/" class="active" data-i18n="nav.dashboard">Dashboard</a>
+            <a href="/worlds/" data-i18n="nav.worlds">Worlds</a>
+            <a href="/countries/" data-i18n="nav.countries">Countries</a>
+            <a href="/admin-panel/" id="adminLink" style="display:none;" data-i18n="nav.admin">Admin</a>
+        </div>
+        <div class="nav-actions">
+            <button class="lang-toggle-btn" onclick="i18n.toggle(); location.reload();">FA</button>
+            <div class="user-menu">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <span class="user-name" id="userName">User</span>
+                <button onclick="localStorage.removeItem('eon-token'); window.location.href='/';" class="btn btn-sm btn-outline" data-i18n="nav.logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <div class="page">
+            <div class="page-header">
+                <h1 data-i18n="dashboard.welcome">Welcome to NationCraft</h1>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="dash-card">
+                    <h3 data-i18n="dashboard.my_countries">My Countries</h3>
+                    <div id="myCountries" class="card-list">
+                        <p class="empty" data-i18n="dashboard.no_countries">No countries yet. Create one to begin!</p>
+                    </div>
+                    <a href="/countries/" class="btn btn-primary btn-sm" data-i18n="dashboard.create_country">Create Country</a>
+                </div>
+
+                <div class="dash-card">
+                    <h3 data-i18n="dashboard.active_worlds">Active Worlds</h3>
+                    <div id="activeWorlds" class="card-list">
+                        <p class="empty" data-i18n="dashboard.no_worlds">No active worlds. Create one to start!</p>
+                    </div>
+                    <a href="/worlds/" class="btn btn-primary btn-sm" data-i18n="dashboard.create_world">Create World</a>
+                </div>
+
+                <div class="dash-card">
+                    <h3 data-i18n="dashboard.quick_actions">Quick Actions</h3>
+                    <div class="stats-grid">
+                        <div class="stat">
+                            <span class="stat-value" id="statCountries">0</span>
+                            <span class="stat-label" data-i18n="country.title">Countries</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value" id="statWorlds">0</span>
+                            <span class="stat-label" data-i18n="world.title">Worlds</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value" id="statMilitary">0</span>
+                            <span class="stat-label" data-i18n="military.power">Power</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value" id="statTreasury">0</span>
+                            <span class="stat-label" data-i18n="country.treasury">Treasury</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentUser = null;
+
+async function init() {
+    const token = localStorage.getItem('eon-token');
+    if (!token) { window.location.href = '/login/'; return; }
+
+    try {
+        currentUser = await api.getMe();
+        document.getElementById('userAvatar').textContent = (currentUser.display_name || currentUser.username || 'U')[0].toUpperCase();
+        document.getElementById('userName').textContent = currentUser.display_name || currentUser.username;
+        if (currentUser.is_superuser) document.getElementById('adminLink').style.display = '';
+        if (currentUser.language) i18n.setLang(currentUser.language);
+    } catch { localStorage.removeItem('eon-token'); window.location.href = '/login/'; return; }
+
+    loadDashboard();
+}
+
+async function loadDashboard() {
+    const [countries, worlds] = await Promise.all([api.getCountries(), api.getWorlds()]);
+
+    const myCountries = countries.filter(c => c.owner_id === currentUser.id);
+    const countriesEl = document.getElementById('myCountries');
+    if (myCountries.length) {
+        countriesEl.innerHTML = myCountries.map(c =>
+            `<a href="/countries/${c.id}/" class="list-item"><span class="item-name">${c.name}</span><span class="item-meta">$${Math.round(c.treasury)}</span></a>`
+        ).join('');
+    }
+
+    const worldsEl = document.getElementById('activeWorlds');
+    if (worlds.length) {
+        worldsEl.innerHTML = worlds.map(w =>
+            `<a href="/worlds/${w.id}/" class="list-item"><span class="item-name">${w.name}</span><span class="item-meta">Turn ${w.turn}</span></a>`
+        ).join('');
+    }
+
+    document.getElementById('statCountries').textContent = countries.length;
+    document.getElementById('statWorlds').textContent = worlds.length;
+    document.getElementById('statMilitary').textContent = myCountries.reduce((s, c) => s + c.military_power, 0);
+    document.getElementById('statTreasury').textContent = '$' + Math.round(myCountries.reduce((s, c) => s + c.treasury, 0));
+}
+
+init();
+</script>
+{% endblock %}

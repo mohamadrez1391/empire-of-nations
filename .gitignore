@@ -1,0 +1,31 @@
+# Environment files with secrets
+.env
+backend/.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+*.egg-info/
+
+# Django
+db.sqlite3
+backend/django_admin/db.sqlite3
+backend/django_admin/staticfiles/
+backend/django_admin/game/migrations/
+
+# Node
+node_modules/
+dist/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs and databases
+*.log
+*.db
+*.sqlite3
+dump.rdb
+

@@ -1,0 +1,176 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+
+{% block title %}Country Detail - NationCraft{% endblock %}
+
+{% block body %}
+<div id="app">
+    <nav class="app-navbar">
+        <div class="nav-brand">
+            <a href="/dashboard/">
+                <svg viewBox="0 0 40 40" width="32" height="32">
+                    <circle cx="20" cy="20" r="18" fill="none" stroke="#d4a843" stroke-width="1.5"/>
+                    <path d="M20 5 L23 15 L33 15 L25 22 L28 32 L20 25 L12 32 L15 22 L7 15 L17 15 Z" fill="#d4a843" opacity="0.9"/>
+                </svg>
+                <span class="brand-text">EON</span>
+            </a>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard/" data-i18n="nav.dashboard">Dashboard</a>
+            <a href="/worlds/" data-i18n="nav.worlds">Worlds</a>
+            <a href="/countries/" class="active" data-i18n="nav.countries">Countries</a>
+        </div>
+        <div class="nav-actions">
+            <button class="lang-toggle-btn" onclick="i18n.toggle(); location.reload();">FA</button>
+            <div class="user-menu">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <span class="user-name" id="userName">User</span>
+                <button onclick="localStorage.removeItem('eon-token'); window.location.href='/';" class="btn btn-sm btn-outline" data-i18n="nav.logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <div class="page">
+            <div class="page-header">
+                <h1 id="countryName">Loading...</h1>
+                <div class="header-meta">
+                    <span class="badge" id="govBadge"></span>
+                    <span class="badge" id="warBadge"></span>
+                </div>
+            </div>
+
+            <div class="stats-bar" id="statsBar"></div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('overview')" data-i18n="nav.dashboard">Overview</button>
+                <button class="tab" onclick="showTab('buildings')" data-i18n="buildings.title">Buildings</button>
+                <button class="tab" onclick="showTab('military')" data-i18n="military.title">Military</button>
+                <button class="tab" onclick="showTab('research')" data-i18n="research.title">Research</button>
+                <button class="tab" onclick="showTab('diplomacy')" data-i18n="diplomacy.title">Diplomacy</button>
+            </div>
+
+            <div id="tabContent"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const COUNTRY_ID = {{ country_id }};
+let currentUser = null, country = null, buildings = [], units = [], research = [];
+let isOwner = false;
+
+async function init() {
+    const token = localStorage.getItem('eon-token');
+    if (!token) { window.location.href = '/login/'; return; }
+    try {
+        currentUser = await api.getMe();
+        document.getElementById('userAvatar').textContent = (currentUser.display_name || currentUser.username || 'U')[0].toUpperCase();
+        document.getElementById('userName').textContent = currentUser.display_name || currentUser.username;
+    } catch { localStorage.removeItem('eon-token'); window.location.href = '/login/'; return; }
+    await loadCountry();
+    showTab('overview');
+}
+
+async function loadCountry() {
+    [country, buildings, units, research] = await Promise.all([
+        api.getCountry(COUNTRY_ID),
+        api.getCountryBuildings(COUNTRY_ID),
+        api.getCountryUnits(COUNTRY_ID),
+        api.getResearch(COUNTRY_ID)
+    ]);
+    isOwner = country.owner_id === currentUser.id || currentUser.is_superuser;
+
+    document.getElementById('countryName').textContent = country.name;
+    document.getElementById('govBadge').textContent = country.government_type;
+    document.getElementById('warBadge').textContent = country.at_war ? 'At War' : 'Peace';
+    document.getElementById('warBadge').className = `badge ${country.at_war ? 'badge-danger' : 'badge-success'}`;
+
+    document.getElementById('statsBar').innerHTML = `
+        <div class="stat-item"><span class="stat-label">Treasury</span><span class="stat-value">$${Math.round(country.treasury)}</span></div>
+        <div class="stat-item"><span class="stat-label">Oil</span><span class="stat-value">${country.oil}</span></div>
+        <div class="stat-item"><span class="stat-label">Steel</span><span class="stat-value">${country.steel}</span></div>
+        <div class="stat-item"><span class="stat-label">Energy</span><span class="stat-value">${country.energy}</span></div>
+        <div class="stat-item"><span class="stat-label">Manpower</span><span class="stat-value">${country.manpower}</span></div>
+        <div class="stat-item"><span class="stat-label">Military</span><span class="stat-value">${country.military_power}</span></div>
+        <div class="stat-item"><span class="stat-label">Approval</span><span class="stat-value">${Math.round(country.public_approval)}%</span></div>
+        <div class="stat-item"><span class="stat-label">Tax</span><span class="stat-value">${country.tax_rate}%</span></div>
+    `;
+}
+
+function showTab(tab) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+        t.classList.toggle('active', ['overview','buildings','military','research','diplomacy'][i] === tab);
+    });
+
+    const el = document.getElementById('tabContent');
+    if (tab === 'overview') el.innerHTML = renderOverview();
+    else if (tab === 'buildings') el.innerHTML = renderBuildings();
+    else if (tab === 'military') el.innerHTML = renderMilitary();
+    else if (tab === 'research') el.innerHTML = renderResearch();
+    else if (tab === 'diplomacy') el.innerHTML = '<div class="dash-card"><p class="empty">No diplomacy data available.</p></div>';
+}
+
+function renderOverview() {
+    return `<div class="overview-grid">
+        <div class="dash-card"><h3>Government</h3><p class="large-text">${country.government_type}</p>
+            <p>Approval: ${Math.round(country.public_approval)}%</p>
+            <div class="progress-bar"><div class="progress-fill" style="width:${country.public_approval}%"></div></div></div>
+        <div class="dash-card"><h3>Economy</h3>
+            <p>GDP: $${Math.round(country.gdp)}</p><p>Tax Rate: ${country.tax_rate}%</p><p>Influence: ${country.influence}</p></div>
+        <div class="dash-card"><h3>Technology</h3><p class="large-text">Level ${country.technology_level}</p></div>
+        ${isOwner ? `<div class="dash-card"><h3>Tax Rate</h3>
+            <input type="range" min="5" max="40" value="${country.tax_rate}" style="width:100%" onchange="setTax(this.value)">
+            <p>${country.tax_rate}%</p></div>` : ''}
+    </div>`;
+}
+
+function renderBuildings() {
+    const types = ['factory','power_plant','refinery','barracks','research_center','port','airport'];
+    return `<div class="build-grid">${types.map(t => {
+        const b = buildings.find(x => x.kind === t);
+        return `<div class="build-card"><h4>${t.replace(/_/g,' ')}</h4>
+            <p>Qty: ${b ? b.quantity : 0}</p>
+            ${isOwner ? `<button class="btn btn-primary btn-sm" onclick="handleBuild('${t}')">Build</button>` : ''}</div>`;
+    }).join('')}</div>`;
+}
+
+function renderMilitary() {
+    const types = ['infantry','armor','artillery','fighter','naval'];
+    return `<div class="unit-list">${types.map(t => {
+        const u = units.find(x => x.unit_type === t);
+        return `<div class="unit-row"><span>${t}</span><span class="unit-count">${u ? u.quantity : 0}</span>
+            ${isOwner ? `<button class="btn btn-primary btn-sm" onclick="handleRecruit('${t}')">+1</button>` : ''}</div>`;
+    }).join('')}</div>`;
+}
+
+function renderResearch() {
+    const fields = ['military','economy','energy','medicine','communications','industry'];
+    return `<div class="research-grid">${fields.map(f => {
+        const r = research.find(x => x.field === f);
+        return `<div class="research-card"><h4>${f}</h4>
+            <p>Level: ${r ? r.level : 0}</p>
+            ${r ? `<div class="progress-bar"><div class="progress-fill" style="width:${(r.progress/r.required_points)*100}%"></div></div>
+            <p>${Math.round(r.progress)}/${r.required_points}</p>` : ''}
+            ${isOwner && !r ? `<button class="btn btn-primary btn-sm" onclick="handleResearch('${f}')">Start</button>` : ''}
+            ${r && r.is_active ? '<span class="badge badge-success">Active</span>' : ''}
+        </div>`;
+    }).join('')}</div>`;
+}
+
+async function handleBuild(kind) {
+    try { await api.build(COUNTRY_ID, kind); await loadCountry(); showTab('buildings'); } catch(e) { alert(e.message); }
+}
+async function handleRecruit(type) {
+    try { await api.recruit(COUNTRY_ID, type, 1); await loadCountry(); showTab('military'); } catch(e) { alert(e.message); }
+}
+async function handleResearch(field) {
+    try { await api.startResearch(COUNTRY_ID, field); await loadCountry(); showTab('research'); } catch(e) { alert(e.message); }
+}
+async function setTax(rate) {
+    try { await api.setTax(COUNTRY_ID, rate); await loadCountry(); showTab('overview'); } catch(e) { alert(e.message); }
+}
+
+init();
+</script>
+{% endblock %}

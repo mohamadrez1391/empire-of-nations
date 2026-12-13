@@ -1,0 +1,58 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+
+{% block title %}Login - NationCraft{% endblock %}
+
+{% block body %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <svg viewBox="0 0 60 60" width="60" height="60">
+                <circle cx="30" cy="30" r="28" fill="none" stroke="#d4a843" stroke-width="1.5"/>
+                <path d="M30 8 L34 22 L48 22 L37 32 L41 46 L30 36 L19 46 L23 32 L12 22 L26 22 Z" fill="#d4a843" opacity="0.9"/>
+            </svg>
+        </div>
+        <h1 data-i18n="auth.login_title">Sign In</h1>
+        <p class="auth-subtitle" data-i18n="app_tagline">Build. Conquer. Dominate.</p>
+
+        <div id="error" class="alert alert-error" style="display: none;"></div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label data-i18n="auth.username">Username</label>
+                <input type="text" id="username" required autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label data-i18n="auth.password">Password</label>
+                <input type="password" id="password" required autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn btn-primary btn-full" data-i18n="auth.login_btn">Sign In</button>
+        </form>
+
+        <div class="auth-switch">
+            <span data-i18n="auth.no_account">Don't have an account?</span>
+            <a href="/register/" data-i18n="auth.register_link">Sign up</a>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById('error');
+    errorEl.style.display = 'none';
+
+    try {
+        const data = await api.login({
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value,
+        });
+        localStorage.setItem('eon-token', data.access);
+        window.location.href = '/dashboard/';
+    } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = 'block';
+    }
+});
+</script>
+{% endblock %}

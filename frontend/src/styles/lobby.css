@@ -1,0 +1,206 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   Country lobby — the map is the game screen
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.cl-shell {
+    --cl-line: rgba(63, 122, 158, 0.3);
+    --cl-line-soft: rgba(63, 122, 158, 0.14);
+    --cl-gold: #F4C95D;
+    --cl-text: #E6F0F7;
+    --cl-text-2: #A9C2D4;
+    --cl-text-3: #6C879B;
+
+    position: relative;
+    /* Fills .main-content, which is a flex child that already excludes
+       the app navbar. Using 100vh here overflowed by the navbar height and
+       clipped the domain deck off the bottom of the screen. */
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background: #04121E;
+    color: var(--cl-text);
+    font-family: 'Inter', 'Vazirmatn', system-ui, sans-serif;
+}
+
+.cl-shell--loading {
+    display: grid;
+    place-items: center;
+}
+.cl-loading {
+    font-family: 'Cinzel', serif;
+    letter-spacing: 0.2em;
+    font-size: 12px;
+    color: var(--cl-text-2);
+    animation: clPulse 1.8s ease-in-out infinite;
+}
+@keyframes clPulse { 0%, 100% { opacity: .4 } 50% { opacity: 1 } }
+
+.cl-error { text-align: center; max-width: 420px; }
+.cl-error h2 {
+    font-family: 'Cinzel', serif;
+    color: #FF5364;
+    font-size: 20px;
+    margin: 0 0 10px;
+}
+.cl-error p { color: var(--cl-text-3); font-size: 13px; margin: 0 0 18px; }
+.cl-btn {
+    display: inline-block;
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: 1px solid var(--cl-line);
+    background: rgba(31, 88, 112, 0.22);
+    color: var(--cl-text);
+    text-decoration: none;
+}
+
+/* The map fills the viewport; everything else floats above it. */
+.cl-map {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+}
+.cl-map--loading {
+    display: grid;
+    place-items: center;
+    color: var(--cl-text-3);
+    font-size: 12px;
+    letter-spacing: 0.15em;
+}
+
+/* ── Header ──────────────────────────────────────────────────────────── */
+.cl-header {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 10px 18px;
+    background: rgba(6, 20, 33, 0.92);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--cl-line);
+    border-radius: 12px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+    max-width: calc(100vw - 32px);
+}
+.cl-back {
+    width: 32px; height: 32px;
+    display: grid; place-items: center;
+    border-radius: 8px;
+    border: 1px solid var(--cl-line);
+    color: var(--cl-text-2);
+    text-decoration: none;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+.cl-back:hover { background: rgba(31, 88, 112, 0.3); color: var(--cl-gold); }
+.cl-identity { min-width: 0; }
+.cl-name {
+    font-family: 'Cinzel', serif;
+    font-size: 19px;
+    color: var(--cl-gold);
+    line-height: 1.1;
+    white-space: nowrap;
+}
+.cl-realm { font-size: 10px; color: var(--cl-text-3); margin-top: 2px; white-space: nowrap; }
+
+.cl-stats { display: flex; gap: 14px; flex-wrap: wrap; }
+.cl-stat { display: flex; align-items: center; gap: 5px; }
+.cl-stat span { font-size: 13px; }
+.cl-stat b {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--cl-text);
+}
+
+.cl-alerts { display: flex; gap: 7px; flex-wrap: wrap; }
+.cl-alert {
+    font-size: 10px;
+    padding: 4px 9px;
+    border-radius: 5px;
+    border: 1px solid var(--cl-line-soft);
+    background: rgba(31, 88, 112, 0.2);
+    color: var(--cl-text-2);
+    text-decoration: none;
+    white-space: nowrap;
+}
+.cl-alert--war {
+    color: #FF5364;
+    border-color: rgba(255, 83, 100, 0.45);
+    background: rgba(255, 83, 100, 0.12);
+}
+.cl-alert--battle {
+    color: #FFB547;
+    border-color: rgba(255, 181, 71, 0.45);
+    background: rgba(255, 181, 71, 0.12);
+}
+
+/* ── Domain deck ─────────────────────────────────────────────────────── */
+.cl-deck {
+    position: absolute;
+    /* Anchored to the bottom with room to breathe, and the map's own
+       bottom-left scale control is nudged clear of it. */
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    display: flex;
+    gap: 8px;
+    padding: 9px 12px;
+    background: rgba(6, 20, 33, 0.92);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--cl-line);
+    border-radius: 14px;
+    box-shadow: 0 16px 44px rgba(0, 0, 0, 0.55);
+    max-width: calc(100vw - 24px);
+    overflow-x: auto;
+}
+.cl-deck__btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 74px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: rgba(31, 88, 112, 0.16);
+    color: var(--cl-text-2);
+    font-family: 'Cinzel', serif;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    flex-shrink: 0;
+}
+.cl-deck__btn:hover {
+    background: rgba(31, 88, 112, 0.36);
+    border-color: rgba(244, 201, 93, 0.4);
+    transform: translateY(-2px);
+    color: var(--cl-text);
+}
+.cl-deck__btn.is-open {
+    background: rgba(244, 201, 93, 0.16);
+    border-color: var(--cl-gold);
+    color: var(--cl-gold);
+}
+.cl-deck__icon { font-size: 19px; line-height: 1; }
+
+@media (max-width: 900px) {
+    .cl-header { flex-wrap: wrap; gap: 10px; padding: 9px 12px; }
+    .cl-stats { gap: 10px; }
+    .cl-stat b { font-size: 11px; }
+    .cl-deck__btn { min-width: 62px; padding: 7px 6px; }
+    .cl-deck__label { font-size: 8px; }
+}@media (max-width: 560px) {
+    .cl-identity { display: none; }
+    .cl-deck { gap: 5px; padding: 7px; }
+}

@@ -1,0 +1,118 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+
+{% block title %}World Detail - NationCraft{% endblock %}
+
+{% block body %}
+<div id="app">
+    <nav class="app-navbar">
+        <div class="nav-brand">
+            <a href="/dashboard/">
+                <svg viewBox="0 0 40 40" width="32" height="32">
+                    <circle cx="20" cy="20" r="18" fill="none" stroke="#d4a843" stroke-width="1.5"/>
+                    <path d="M20 5 L23 15 L33 15 L25 22 L28 32 L20 25 L12 32 L15 22 L7 15 L17 15 Z" fill="#d4a843" opacity="0.9"/>
+                </svg>
+                <span class="brand-text">EON</span>
+            </a>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard/" data-i18n="nav.dashboard">Dashboard</a>
+            <a href="/worlds/" class="active" data-i18n="nav.worlds">Worlds</a>
+            <a href="/countries/" data-i18n="nav.countries">Countries</a>
+        </div>
+        <div class="nav-actions">
+            <button class="lang-toggle-btn" onclick="i18n.toggle(); location.reload();">FA</button>
+            <div class="user-menu">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <span class="user-name" id="userName">User</span>
+                <button onclick="localStorage.removeItem('eon-token'); window.location.href='/';" class="btn btn-sm btn-outline" data-i18n="nav.logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <div class="page">
+            <div class="page-header">
+                <h1 id="worldName">Loading...</h1>
+                <div class="header-meta">
+                    <span class="badge" id="worldEra"></span>
+                    <span class="badge" id="worldTurn"></span>
+                    <button id="advanceBtn" class="btn btn-primary btn-sm" style="display:none;" onclick="advanceWorld()" data-i18n="world.advance_turn">Advance Turn</button>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="dash-card">
+                    <h3 data-i18n="world.countries">Countries</h3>
+                    <div id="countriesList" class="card-list"></div>
+                </div>
+                <div class="dash-card">
+                    <h3 data-i18n="world.events">Events</h3>
+                    <div id="eventsList" class="event-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const WORLD_ID = {{ world_id }};
+let currentUser = null;
+
+async function init() {
+    const token = localStorage.getItem('eon-token');
+    if (!token) { window.location.href = '/login/'; return; }
+    try {
+        currentUser = await api.getMe();
+        document.getElementById('userAvatar').textContent = (currentUser.display_name || currentUser.username || 'U')[0].toUpperCase();
+        document.getElementById('userName').textContent = currentUser.display_name || currentUser.username;
+        if (currentUser.is_superuser) document.getElementById('advanceBtn').style.display = '';
+    } catch { localStorage.removeItem('eon-token'); window.location.href = '/login/'; return; }
+    loadWorld();
+}
+
+async function loadWorld() {
+    const [world, countries, events] = await Promise.all([
+        api.getWorld(WORLD_ID),
+        api.getCountries(WORLD_ID),
+        api.getWorldEvents(WORLD_ID)
+    ]);
+
+    document.getElementById('worldName').textContent = world.name;
+    document.getElementById('worldEra').textContent = world.era;
+    document.getElementById('worldTurn').textContent = `Turn ${world.turn}`;
+
+    const countriesEl = document.getElementById('countriesList');
+    if (countries.length) {
+        countriesEl.innerHTML = countries.map(c => `
+            <a href="/countries/${c.id}/" class="list-item">
+                <span class="item-name">${c.name}</span>
+                <span class="item-meta">$${Math.round(c.treasury)} | ⚔ ${c.military_power}</span>
+            </a>
+        `).join('');
+    } else {
+        countriesEl.innerHTML = '<p class="empty">No countries in this world.</p>';
+    }
+
+    const eventsEl = document.getElementById('eventsList');
+    if (events.length) {
+        eventsEl.innerHTML = events.slice(0, 20).map(e => {
+            const cls = e.category === 'war' ? 'event-war' : e.category === 'build' ? 'event-build' : e.category === 'research' ? 'event-research' : '';
+            return `<div class="event-item ${cls}"><span class="event-category">${e.category}</span><span>${e.message}</span></div>`;
+        }).join('');
+    } else {
+        eventsEl.innerHTML = '<p class="empty">No events yet.</p>';
+    }
+}
+
+async function advanceWorld() {
+    if (!confirm('Advance this world by one turn?')) return;
+    try {
+        await api.advanceWorld(WORLD_ID);
+        loadWorld();
+    } catch (err) { alert(err.message); }
+}
+
+init();
+</script>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+
+{% block title %}Register - NationCraft{% endblock %}
+
+{% block body %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <svg viewBox="0 0 60 60" width="60" height="60">
+                <circle cx="30" cy="30" r="28" fill="none" stroke="#d4a843" stroke-width="1.5"/>
+                <path d="M30 8 L34 22 L48 22 L37 32 L41 46 L30 36 L19 46 L23 32 L12 22 L26 22 Z" fill="#d4a843" opacity="0.9"/>
+            </svg>
+        </div>
+        <h1 data-i18n="auth.register_title">Create Account</h1>
+        <p class="auth-subtitle" data-i18n="app_tagline">Build. Conquer. Dominate.</p>
+
+        <div id="error" class="alert alert-error" style="display: none;"></div>
+
+        <form id="registerForm">
+            <div class="form-group">
+                <label data-i18n="auth.username">Username</label>
+                <input type="text" id="username" required>
+            </div>
+            <div class="form-group">
+                <label data-i18n="auth.email">Email</label>
+                <input type="email" id="email" required>
+            </div>
+            <div class="form-group">
+                <label data-i18n="auth.display_name">Display Name</label>
+                <input type="text" id="display_name">
+            </div>
+            <div class="form-group">
+                <label data-i18n="auth.password">Password</label>
+                <input type="password" id="password" required minlength="6">
+            </div>
+            <button type="submit" class="btn btn-primary btn-full" data-i18n="auth.register_btn">Create Account</button>
+        </form>
+
+        <div class="auth-switch">
+            <span data-i18n="auth.has_account">Already have an account?</span>
+            <a href="/login/" data-i18n="auth.login_link">Sign in</a>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById('error');
+    errorEl.style.display = 'none';
+
+    try {
+        await api.register({
+            username: document.getElementById('username').value,
+            email: document.getElementById('email').value,
+            display_name: document.getElementById('display_name').value,
+            password: document.getElementById('password').value,
+        });
+        // Auto-login after registration
+        const loginData = await api.login({
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value,
+        });
+        localStorage.setItem('eon-token', loginData.access);
+        window.location.href = '/dashboard/';
+    } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = 'block';
+    }
+});
+</script>
+{% endblock %}

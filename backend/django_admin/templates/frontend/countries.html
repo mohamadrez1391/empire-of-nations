@@ -1,0 +1,122 @@
+{% extends "frontend/base.html" %}
+{% load static %}
+
+{% block title %}Countries - NationCraft{% endblock %}
+
+{% block body %}
+<div id="app">
+    <nav class="app-navbar">
+        <div class="nav-brand">
+            <a href="/dashboard/">
+                <svg viewBox="0 0 40 40" width="32" height="32">
+                    <circle cx="20" cy="20" r="18" fill="none" stroke="#d4a843" stroke-width="1.5"/>
+                    <path d="M20 5 L23 15 L33 15 L25 22 L28 32 L20 25 L12 32 L15 22 L7 15 L17 15 Z" fill="#d4a843" opacity="0.9"/>
+                </svg>
+                <span class="brand-text">EON</span>
+            </a>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard/" data-i18n="nav.dashboard">Dashboard</a>
+            <a href="/worlds/" data-i18n="nav.worlds">Worlds</a>
+            <a href="/countries/" class="active" data-i18n="nav.countries">Countries</a>
+        </div>
+        <div class="nav-actions">
+            <button class="lang-toggle-btn" onclick="i18n.toggle(); location.reload();">FA</button>
+            <div class="user-menu">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <span class="user-name" id="userName">User</span>
+                <button onclick="localStorage.removeItem('eon-token'); window.location.href='/';" class="btn btn-sm btn-outline" data-i18n="nav.logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <div class="page">
+            <div class="page-header">
+                <h1 data-i18n="country.title">Countries</h1>
+            </div>
+
+            <div id="createForm" class="create-form">
+                <h3 style="color: var(--gold); margin-bottom: 1rem;" data-i18n="country.create">Create Country</h3>
+                <form id="countryForm" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+                    <div class="form-group" style="flex: 1; min-width: 200px;">
+                        <label data-i18n="country.name">Country Name</label>
+                        <input type="text" id="countryName" required>
+                    </div>
+                    <div class="form-group" style="min-width: 150px;">
+                        <label data-i18n="world.title">World</label>
+                        <select id="countryWorld" required></select>
+                    </div>
+                    <div class="form-group" style="min-width: 150px;">
+                        <label data-i18n="country.government">Government</label>
+                        <select id="countryGov">
+                            <option value="republic">Republic</option>
+                            <option value="monarchy">Monarchy</option>
+                            <option value="dictatorship">Dictatorship</option>
+                            <option value="theocracy">Theocracy</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary" data-i18n="common.create">Create</button>
+                </form>
+            </div>
+
+            <div id="countriesList" class="card-grid"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentUser = null;
+
+async function init() {
+    const token = localStorage.getItem('eon-token');
+    if (!token) { window.location.href = '/login/'; return; }
+    try {
+        currentUser = await api.getMe();
+        document.getElementById('userAvatar').textContent = (currentUser.display_name || currentUser.username || 'U')[0].toUpperCase();
+        document.getElementById('userName').textContent = currentUser.display_name || currentUser.username;
+    } catch { localStorage.removeItem('eon-token'); window.location.href = '/login/'; return; }
+    loadData();
+}
+
+async function loadData() {
+    const [countries, worlds] = await Promise.all([api.getCountries(), api.getWorlds()]);
+
+    const worldSelect = document.getElementById('countryWorld');
+    worldSelect.innerHTML = worlds.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+
+    const el = document.getElementById('countriesList');
+    if (!countries.length) { el.innerHTML = '<p class="empty">No countries available.</p>'; return; }
+    el.innerHTML = countries.map(c => `
+        <a href="/countries/${c.id}/" class="country-card">
+            <div class="card-header">
+                <h3>${c.name}</h3>
+                <span class="badge ${c.at_war ? 'badge-danger' : 'badge-success'}">${c.at_war ? 'At War' : 'Peace'}</span>
+            </div>
+            <div class="resource-row">
+                <span>$${Math.round(c.treasury)}</span>
+                <span>Oil ${c.oil}</span>
+                <span>Steel ${c.steel}</span>
+                <span>Energy ${c.energy}</span>
+                <span>⚔ ${c.military_power}</span>
+            </div>
+        </a>
+    `).join('');
+}
+
+document.getElementById('countryForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+        await api.createCountry({
+            name: document.getElementById('countryName').value,
+            world_id: parseInt(document.getElementById('countryWorld').value),
+            government_type: document.getElementById('countryGov').value,
+        });
+        document.getElementById('countryName').value = '';
+        loadData();
+    } catch (err) { alert(err.message); }
+});
+
+init();
+</script>
+{% endblock %}
